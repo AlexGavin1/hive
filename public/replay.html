@@ -26,9 +26,15 @@ section{flex-wrap:wrap}button{min-height:44px;flex:1}button:disabled{background:
 ;(()=>{
  const button=document.getElementById('refreshApp')
  const page=button.dataset.page
- // Ignore unrelated scripts, styles and attributes injected by the browser or proxy.
+ // Keep layout attributes, but ignore injected scripts and styles without touching the live page.
  const snapshot=root=>['title','style[data-hive-ui]','#updateNotice','header','#shortcuts','main','script[data-hive-ui]']
-   .map(selector=>root.querySelector(selector)?.innerHTML).join('\0')
+   .map(selector=>{
+     const element=root.querySelector(selector)?.cloneNode(true)
+     if(!element)return ''
+     element.querySelectorAll('script,style,link[rel="stylesheet"]').forEach(node=>node.remove())
+     element.removeAttribute('nonce')
+     return element.outerHTML
+   }).join('\0')
  const loaded=snapshot(document)
  let checking=false
  async function check(){
