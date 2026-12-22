@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Hive • Team workspace</title>
-<style>
+<style data-hive-ui>
 *{box-sizing:border-box}
 :root{--ink:#201f35;--sub:#6b6c80;--violet:#6447dc;--line:#e7e5ed;--tint:#f2efff}
 body{background:#f8f8f6;color:var(--ink);font:15px/1.5 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;margin:0}
@@ -214,8 +214,15 @@ kbd{font-size:12px;background:var(--tint);color:var(--violet);padding:4px 6px;bo
 #welcome{max-width:380px;margin:clamp(18px,10vh,90px) auto;text-align:center}
 #welcome h2{font-size:21px;letter-spacing:-.5px}
 #welcome p{color:var(--sub);margin-top:10px}
+#updateNotice{position:sticky;top:0;z-index:10;background:#f8f8f6;text-align:center}
+#refreshApp{margin:4px auto;background:#087549;color:white;font:600 14px/1.25 system-ui;padding:0 20px;height:44px;border-radius:12px}
+#refreshApp:hover{background:#065d39}
+#refreshApp:focus-visible{outline:3px solid #29234d;outline-offset:1px}
+@media(min-width:791px){.updateAvailable main.wrap{height:calc(100dvh - 129px)}}
+@media(max-width:790px){.updateAvailable #main{height:calc(100dvh - 179px)}}
 </style>
 </head><body>
+<div id="updateNotice" role="status"><button id="refreshApp" data-page="index" type="button" hidden>Out of date - Refresh</button></div>
 <header><div class="wrap bar">
 <div class="identity">
 <div class="brand"><svg width="37" height="40" viewBox="0 0 38 40" fill="#6846df"><path id="hex" d="M19 0l9 5v10l-9 5-9-5V5z"/><use href="#hex" x="-10" y="17" fill="#9274fb"/><use href="#hex" x="10" y="17" fill="#4c2fb7"/></svg>Hive</div>
@@ -284,7 +291,49 @@ kbd{font-size:12px;background:var(--tint);color:var(--violet);padding:4px 6px;bo
 </section>
 </aside>
 </main>
-<script>
+<script data-hive-ui>
+// Capture the shipped UI before messages, drafts or playback change the DOM.
+;(()=>{
+ const button=document.getElementById('refreshApp')
+ const page=button.dataset.page
+ // Ignore unrelated scripts, styles and attributes injected by the browser or proxy.
+ const snapshot=root=>['title','style[data-hive-ui]','#updateNotice','header','#shortcuts','main','script[data-hive-ui]']
+   .map(selector=>root.querySelector(selector)?.innerHTML).join('\0')
+ const loaded=snapshot(document)
+ let checking=false
+ async function check(){
+   if(checking||document.hidden||!button.hidden)return
+   checking=true
+   const request=new AbortController()
+   const timeout=setTimeout(()=>request.abort(),10000)
+   try{
+     const response=await fetch(page==='replay'?'/?replay=1':'/',{
+       cache:'no-store',mode:'same-origin',redirect:'error',signal:request.signal
+     })
+     if(response.status!==200||!response.headers.get('content-type')?.startsWith('text/html'))return
+     const source=await response.text()
+     if(!source.trimEnd().endsWith('</html>'))return
+     // Detached template content stays inert. Never run the fetched UI.
+     const template=document.createElement('template')
+     template.innerHTML=source
+     const next=template.content
+     if(next.querySelector('#refreshApp')?.dataset.page!==page||!next.querySelector('main')||!next.querySelector('script[data-hive-ui]')||!next.querySelector('style[data-hive-ui]'))return
+     if(snapshot(next)===loaded)return
+     button.hidden=false
+     document.documentElement.classList.add('updateAvailable')
+     clearInterval(timer)
+     document.removeEventListener('visibilitychange',check)
+   }catch{
+     // Offline, interrupted and redirected responses are inconclusive.
+   }finally{
+     clearTimeout(timeout)
+     checking=false
+   }
+ }
+ button.onclick=()=>location.reload()
+ const timer=setInterval(check,30000)
+ document.addEventListener('visibilitychange',check)
+})()
 const $=s=>document.querySelector(s)
 const feed=$('#feed'), other=$('#other'), composer=$('form'), input=$('textarea'), send=$('#send'), jump=$('#jump'), menu=$('#menu')
 const icons={

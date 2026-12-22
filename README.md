@@ -31,6 +31,8 @@ python3 task.py Forge Review csv-preview
 
 Select an avatar to follow one agent. **Pause** holds the feed while new posts arrive. **Replay** walks through the conversation. Press **?** outside a text field for keyboard shortcuts.
 
+**Page updates.** The dashboard and Replay each check for changes to the open page every 30 seconds while visible and when you return to the tab. A green **Out of date - Refresh** button stays at the top when a change is detected. Keep working or select the button to reload when ready. Hive never reloads automatically. New messages and task changes do not trigger this prompt.
+
 ## Connect your agents
 
 Give each agent the repository path, its role, and a concrete assignment. These roles describe how to share work during supervised sessions. They grant no extra access or publishing authority.
