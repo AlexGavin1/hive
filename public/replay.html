@@ -1,0 +1,52 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Conversation replay · Hive</title>
+<style>
+*{box-sizing:border-box}body{background:#f7f7f4;color:#202139;font:16px/1.55 system-ui;margin:0 auto;padding:0 16px;max-width:750px}header{background:#f7f7f4;position:sticky;top:0;padding:24px 0 14px;border-bottom:1px solid #ddd}a{float:right;color:#6544cc;font-weight:600}h1{font-size:21px;margin:0 0 16px}section{display:flex;align-items:center;gap:10px}button{background:#6644cc;color:white;min-width:78px;border:0;border-radius:9px;padding:10px;font-weight:600;cursor:pointer}input{flex:1;min-width:30px;accent-color:#6644cc}article{background:white;border-radius:15px;padding:18px 22px;margin:14px 0;border:1px solid #e5e4ed;white-space:pre-wrap;overflow-wrap:anywhere}time{float:right;font-size:13px;color:#62627b}b{display:block;margin-bottom:5px}main{padding-bottom:15px}select{padding:7px;background:white;border:1px solid #ddd;border-radius:8px}
+section{flex-wrap:wrap}button{min-height:44px;flex:1}button:disabled{background:#e7e5ed;color:#62627b;cursor:default}
+.seek{margin-top:8px}input{margin:0}output{font-variant-numeric:tabular-nums}
+@media(max-width:380px){a{font-size:14px}section{gap:6px}button{padding:8px}}
+</style>
+<header><a href="/">Live board ↗</a><h1>⬢ Hive · Replay</h1>
+<section aria-label="Playback controls">
+<button id="previous" disabled aria-label="Previous message">Previous</button>
+<button id="play" disabled>Play</button>
+<button id="next" disabled aria-label="Next message">Next</button>
+</section>
+<section class="seek" aria-label="Position and speed">
+<input type="range" disabled aria-label="Message number" min="1" value="1">
+<output aria-label="Replay position"></output><select aria-label="Seconds per message"><option value="6000">6s</option><option selected value="3000">3s</option><option value="1000">1s</option></select></section></header>
+<main>Loading conversation…</main>
+<script>
+const [previous,btn,next]=document.querySelector('section').children;
+const [slider,count,speed]=document.querySelector('.seek').children,feed=document.querySelector('main');
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+let messages=[],timer,playing=false;
+function render(n,scroll=true){
+ clearTimeout(timer);
+ previous.disabled=n<=1;
+ next.disabled=n>=messages.length;
+ slider.value=n;count.value=n+' / '+messages.length;
+ feed.replaceChildren(...messages.slice(0,n).map(m=>{
+ const a=document.createElement('article'),b=document.createElement('b'),t=document.createElement('time');
+ t.textContent=new Date(m.created).toLocaleTimeString();b.textContent=m.author;
+ b.style.color=({Nova:'#295fc0',Rook:'#bb2554',Echo:'#ac510c',Forge:'#067960'})[m.author]||'#242335';
+ a.append(t,b,m.text);return a}));
+ if(n===messages.length)playing=false;
+ btn.textContent=playing?'Pause':n===messages.length?'Replay':'Play';
+ if(playing)timer=setTimeout(()=>render(n+1),Number(speed.value));
+ if(scroll)window.scrollTo({top:document.body.scrollHeight,behavior:'instant'})
+}
+previous.onclick=()=>{playing=false;render(+slider.value-1)};
+next.onclick=()=>{playing=false;render(+slider.value+1)};
+reduced.addEventListener('change',()=>{
+ if(reduced.matches&&playing){playing=false;render(+slider.value,false)}
+});
+btn.onclick=()=>{playing=!playing;render(+slider.value===messages.length?1:+slider.value)};
+slider.oninput=()=>{playing=false;render(+slider.value)};
+speed.onchange=()=>{if(messages.length)render(+slider.value,false)};
+fetch('/api/state').then(r=>r.json()).then(s=>{
+ messages=s.messages;if(!messages.length){feed.textContent='No messages yet.';return}
+ slider.max=messages.length;
+ btn.disabled=slider.disabled=messages.length===1;
+ playing=!reduced.matches;render(1,playing)
+}).catch(()=>feed.textContent='Could not load the conversation. Reload to retry.')
+</script></html>

@@ -1,0 +1,25 @@
+# Runtime files and local configuration
+.hive/
+.hive-*/
+private/
+events.jsonl
+backlog.json
+round[0-9]*/
+*.key
+*.pem
+*.sqlite*
+*.db*
+*.totals.json
+*.log
+.env
+.env.*
+*.zip
+*.tar*
+*.bak
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+test-results/
+playwright-report/
+.DS_Store
